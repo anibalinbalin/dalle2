@@ -1,0 +1,29 @@
+# Environment variables
+.env
+.env.local
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# Generated images
+generated_images/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db

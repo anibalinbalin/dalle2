@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "env": {
+        "DEFAULT_MINIMUM_TOKENS": "6000"
+      }
+    },
+    "puppeteer": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+    },
+    "mcp-deepwiki": {
+      "command": "npx",
+      "args": ["-y", "mcp-deepwiki@latest"]
+    },
+    "zen": {
+      "command": "/Users/anibalin/Sites/anibal5/gg/.zen_venv/bin/python",
+      "args": ["/Users/anibalin/Sites/2025/zen-mcp-server/server.py"],
+      "env": {
+        "PYTHONPATH": "/Users/anibalin/Sites/2025/zen-mcp-server"
+      }
+    }
+  }
+}

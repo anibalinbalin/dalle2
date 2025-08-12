@@ -57,7 +57,8 @@ export default function Home() {
     setEnhancedPrompt(null)
     
     try {
-      const response = await fetch('http://localhost:8000/api/generate', {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+      const response = await fetch(`${apiUrl}/api/generate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -71,6 +72,9 @@ export default function Home() {
       })
 
       if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error('Invalid API key. Please check your OpenAI API key.')
+        }
         throw new Error(`Generation failed: ${response.statusText}`)
       }
 
@@ -83,7 +87,11 @@ export default function Home() {
       setImages(data.images)
       setEnhancedPrompt(data.enhanced_prompt)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Generation failed')
+      if (err instanceof TypeError && err.message.includes('Failed to fetch')) {
+        setError('Unable to connect to backend. Please ensure the backend server is running on port 8000.')
+      } else {
+        setError(err instanceof Error ? err.message : 'Generation failed')
+      }
       setImages([])
     } finally {
       setIsGenerating(false)

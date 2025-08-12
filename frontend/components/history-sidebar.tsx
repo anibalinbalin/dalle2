@@ -17,7 +17,8 @@ export default function HistorySidebar({ onClose, onSelectGeneration }: HistoryS
 
   const fetchHistory = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/history')
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+      const response = await fetch(`${apiUrl}/api/history`)
       const data = await response.json()
       setHistory(data.generations || [])
     } catch (error) {
@@ -29,7 +30,8 @@ export default function HistorySidebar({ onClose, onSelectGeneration }: HistoryS
 
   const clearHistory = async () => {
     try {
-      await fetch('http://localhost:8000/api/history', { method: 'DELETE' })
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+      await fetch(`${apiUrl}/api/history`, { method: 'DELETE' })
       setHistory([])
     } catch (error) {
       console.error('Failed to clear history:', error)

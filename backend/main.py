@@ -11,7 +11,7 @@ import asyncio
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from datetime import datetime
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
@@ -37,23 +37,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize generator
-generator = None
-
-def get_generator():
-    global generator
-    if generator is None:
-        generator = DALLE2Generator()
-    return generator
+# Initialize generator cache
+generators = {}
 
 # Request/Response models
 class GenerateRequest(BaseModel):
     prompt: str
     size: str = "1024x1024"
     n: int = 1
-    enhance_prompt: bool = True
-    style_hints: Optional[str] = None
-    raw_mode: bool = False
 
 class GenerateResponse(BaseModel):
     job_id: str
@@ -82,28 +73,33 @@ async def root():
     }
 
 @app.post("/api/generate", response_model=GenerateResponse)
-async def generate_image(request: GenerateRequest):
+async def generate_image(
+    request: GenerateRequest,
+    x_api_key: Optional[str] = Header(None)
+):
     """Generate images using DALL-E 2"""
     global job_counter
+    
+    # Check for API key
+    if not x_api_key:
+        raise HTTPException(status_code=401, detail="API key required. Please provide X-API-Key header.")
     
     try:
         # Create job ID
         job_counter += 1
         job_id = f"job_{job_counter}_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
         
-        # Handle raw mode
-        if request.raw_mode:
-            request.enhance_prompt = False
-            request.size = "1024x1024"
+        # Get or create generator for this API key
+        if x_api_key not in generators:
+            generators[x_api_key] = DALLE2Generator(api_key=x_api_key)
+        gen = generators[x_api_key]
         
-        # Generate images
-        gen = get_generator()
+        # Generate images (raw mode is now default - no enhancement)
         result = gen.generate_image(
             prompt=request.prompt,
             size=request.size,
             n=request.n,
-            enhance_prompt=request.enhance_prompt,
-            style_hints=request.style_hints
+            enhance_prompt=False  # Always false - raw mode is default
         )
         
         # Process result

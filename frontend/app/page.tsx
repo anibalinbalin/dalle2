@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import PromptInput from '@/components/prompt-input'
 import ImageGrid from '@/components/image-grid'
 import GenerationStatus from '@/components/generation-status'
 import HistorySidebar from '@/components/history-sidebar'
+import ApiKeyModal from '@/components/api-key-modal'
 
 export default function Home() {
   const [images, setImages] = useState<any[]>([])
@@ -13,16 +14,43 @@ export default function Home() {
   const [currentPrompt, setCurrentPrompt] = useState('')
   const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
+  const [showApiKeyModal, setShowApiKeyModal] = useState(false)
+  const [apiKey, setApiKey] = useState('')
+
+  // Load API key from localStorage on mount
+  useEffect(() => {
+    const storedKey = localStorage.getItem('openai_api_key')
+    if (storedKey) {
+      setApiKey(storedKey)
+    } else {
+      // Show modal if no key is stored
+      setShowApiKeyModal(true)
+    }
+  }, [])
+
+  const handleSaveApiKey = (key: string) => {
+    if (key) {
+      localStorage.setItem('openai_api_key', key)
+      setApiKey(key)
+    } else {
+      localStorage.removeItem('openai_api_key')
+      setApiKey('')
+    }
+  }
 
   const handleGenerate = async (
     prompt: string,
     options: {
       size: string
-      enhance: boolean
-      rawMode: boolean
       count: number
     }
   ) => {
+    if (!apiKey) {
+      setError('Please add your OpenAI API key')
+      setShowApiKeyModal(true)
+      return
+    }
+
     setIsGenerating(true)
     setError(null)
     setCurrentPrompt(prompt)
@@ -33,12 +61,11 @@ export default function Home() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-API-Key': apiKey,
         },
         body: JSON.stringify({
           prompt,
           size: options.size,
-          enhance_prompt: options.enhance,
-          raw_mode: options.rawMode,
           n: options.count,
         }),
       })
@@ -64,25 +91,37 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen bg-white dark:bg-black">
       {/* Header */}
-      <header className="border-b border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm sticky top-0 z-10">
+      <header className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-black sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
+          <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-xl">D2</span>
+              <div className="w-8 h-8 bg-black dark:bg-white rounded flex items-center justify-center">
+                <span className="text-white dark:text-black font-bold text-sm">D2</span>
               </div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                DALL·E 2 Generator
+              <h1 className="text-lg font-semibold text-black dark:text-white">
+                DALL·E 2
               </h1>
             </div>
-            <button
-              onClick={() => setShowHistory(!showHistory)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
-            >
-              {showHistory ? 'Hide' : 'Show'} History
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowApiKeyModal(true)}
+                className={`px-3 py-1.5 text-sm font-medium border rounded-md transition-colors ${
+                  apiKey 
+                    ? 'border-gray-200 dark:border-gray-800 text-black dark:text-white hover:bg-gray-50 dark:hover:bg-gray-900' 
+                    : 'border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
+                }`}
+              >
+                {apiKey ? 'API Key' : 'Add API Key'}
+              </button>
+              <button
+                onClick={() => setShowHistory(!showHistory)}
+                className="px-3 py-1.5 text-sm font-medium text-black dark:text-white border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900 rounded-md transition-colors"
+              >
+                {showHistory ? 'Hide' : 'Show'} History
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -118,9 +157,9 @@ export default function Home() {
             {/* Empty State */}
             {!isGenerating && images.length === 0 && !error && (
               <div className="text-center py-16">
-                <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+                <div className="w-20 h-20 mx-auto mb-6 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg flex items-center justify-center">
                   <svg
-                    className="w-12 h-12 text-gray-400"
+                    className="w-10 h-10 text-gray-400"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -133,11 +172,11 @@ export default function Home() {
                     />
                   </svg>
                 </div>
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                <h2 className="text-lg font-semibold text-black dark:text-white mb-2">
                   Ready to create
                 </h2>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Enter a prompt above to generate images with DALL·E 2
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Enter a prompt to generate images
                 </p>
               </div>
             )}
@@ -156,6 +195,14 @@ export default function Home() {
           />
         )}
       </div>
+
+      {/* API Key Modal */}
+      <ApiKeyModal
+        isOpen={showApiKeyModal}
+        onClose={() => setShowApiKeyModal(false)}
+        onSave={handleSaveApiKey}
+        currentKey={apiKey}
+      />
     </div>
   )
 }
